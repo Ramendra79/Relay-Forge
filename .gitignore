@@ -33,3 +33,6 @@ pnpm-debug.log*
 # Local agent / tooling artifacts
 .agents/
 .worktrees/
+
+# Ignore the entire GitHub folder
+.github/
