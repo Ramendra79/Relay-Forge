@@ -1,0 +1,19 @@
+# Automated tests only. PostgreSQL and Redis connections are supplied by Testcontainers
+# (@ServiceConnection), which override the datasource and Redis settings below.
+# The values here are non-secret fixtures and must never be used elsewhere.
+spring:
+  datasource:
+    username: test
+    password: test
+
+relayforge:
+  security:
+    jwt:
+      secret: test-only-jwt-secret-not-for-real-use-0123456789
+      issuer: relayforge-test
+  cors:
+    allowed-origins: http://localhost:3000
+
+logging:
+  level:
+    com.relayforge: DEBUG

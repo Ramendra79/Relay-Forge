@@ -1,0 +1,26 @@
+# -----------------------------------------------------------------------------
+# Production-style override. Apply on top of the root docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.prod.yml \
+#     --profile app [--profile monitoring] up -d --build
+#
+# - PostgreSQL and Redis publish no ports and sit on an internal-only network.
+# - The backend runs the prod profile; actuator (8081) is reachable only inside Docker.
+# - Credentials still come from the environment; use a secret manager for real deployments.
+# -----------------------------------------------------------------------------
+services:
+  postgres:
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+    ports: !override
+      - "${SERVER_PORT:-8080}:8080"
+
+networks:
+  data:
+    internal: true

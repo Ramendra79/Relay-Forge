@@ -1,0 +1,12 @@
+# pnpm settings for the frontend package (single-package workspace).
+#
+# Dependency install scripts are not run unless approved here. These packages ship prebuilt
+# platform binaries through optional dependencies, so their install scripts are not needed.
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  "@tailwindcss/oxide": false
+
+# Warn (instead of failing the install) when a new dependency brings an unreviewed build script.
+# Review it, then add it to allowBuilds above as true or false.
+strictDepBuilds: false

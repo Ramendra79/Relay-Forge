@@ -1,0 +1,24 @@
+# Local development. Values come from the repository-root .env (see .env.example),
+# imported here so `./mvnw spring-boot:run` works without exporting variables.
+spring:
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    persist-authorization: false
+
+logging:
+  level:
+    com.relayforge: DEBUG

@@ -1,0 +1,98 @@
+#!/bin/sh
+# ----------------------------------------------------------------------------
+# Maven Wrapper launcher (only-script distribution, no wrapper jar).
+#
+# On first use, downloads the Maven distribution named by `distributionUrl` in
+# .mvn/wrapper/maven-wrapper.properties into $MAVEN_USER_HOME/wrapper/dists
+# (default ~/.m2), then delegates every invocation to it.
+#
+# Optional environment:
+#   JAVA_HOME                    JDK used by Maven (must be 21+)
+#   MAVEN_USER_HOME              Override ~/.m2
+#   MVNW_USERNAME / MVNW_PASSWORD  Basic auth for a private repository mirror
+#   MVNW_VERBOSE=true            Trace this script
+# ----------------------------------------------------------------------------
+set -eu
+
+[ "${MVNW_VERBOSE-}" = "true" ] && set -x
+
+die() {
+  printf 'mvnw: %s\n' "$*" >&2
+  exit 1
+}
+
+BASEDIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd -P)
+PROPS="$BASEDIR/.mvn/wrapper/maven-wrapper.properties"
+[ -f "$PROPS" ] || die "cannot find $PROPS"
+
+prop() {
+  sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$PROPS" | tr -d '\r' | tail -n 1
+}
+
+distributionUrl=$(prop distributionUrl)
+distributionSha256Sum=$(prop distributionSha256Sum)
+[ -n "$distributionUrl" ] || die "distributionUrl is missing from $PROPS"
+
+# Prefer the zip; fall back to tar.gz where unzip is unavailable (slim container images).
+switchedToTarGz=false
+if ! command -v unzip >/dev/null 2>&1; then
+  distributionUrl="${distributionUrl%.zip}.tar.gz"
+  switchedToTarGz=true
+fi
+
+archive=${distributionUrl##*/}
+distName=${archive%-bin.*}
+MAVEN_USER_HOME=${MAVEN_USER_HOME:-"$HOME/.m2"}
+distDir="$MAVEN_USER_HOME/wrapper/dists/$distName"
+mavenHome="$distDir/$distName"
+
+if [ ! -x "$mavenHome/bin/mvn" ]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT INT TERM
+
+  printf 'mvnw: downloading %s\n' "$distributionUrl" >&2
+  if command -v curl >/dev/null 2>&1; then
+    if [ -n "${MVNW_USERNAME-}" ]; then
+      curl -fsSL -u "$MVNW_USERNAME:${MVNW_PASSWORD-}" -o "$tmp/$archive" "$distributionUrl"
+    else
+      curl -fsSL -o "$tmp/$archive" "$distributionUrl"
+    fi
+  elif command -v wget >/dev/null 2>&1; then
+    if [ -n "${MVNW_USERNAME-}" ]; then
+      wget -q --user="$MVNW_USERNAME" --password="${MVNW_PASSWORD-}" -O "$tmp/$archive" "$distributionUrl"
+    else
+      wget -q -O "$tmp/$archive" "$distributionUrl"
+    fi
+  else
+    die "curl or wget is required to download Maven"
+  fi
+
+  if [ -n "$distributionSha256Sum" ]; then
+    [ "$switchedToTarGz" = "false" ] || die "distributionSha256Sum refers to the zip; install unzip to verify it"
+    if command -v sha256sum >/dev/null 2>&1; then
+      actual=$(sha256sum "$tmp/$archive" | cut -d' ' -f1)
+    elif command -v shasum >/dev/null 2>&1; then
+      actual=$(shasum -a 256 "$tmp/$archive" | cut -d' ' -f1)
+    else
+      die "checksum verification requested but neither sha256sum nor shasum is available"
+    fi
+    [ "$actual" = "$distributionSha256Sum" ] || die "checksum mismatch for $archive"
+  fi
+
+  mkdir -p "$tmp/extract"
+  case "$archive" in
+    *.zip) unzip -q "$tmp/$archive" -d "$tmp/extract" ;;
+    *) tar -xzf "$tmp/$archive" -C "$tmp/extract" ;;
+  esac
+  [ -d "$tmp/extract/$distName" ] || die "unexpected archive layout in $archive"
+
+  mkdir -p "$distDir"
+  rm -rf "$mavenHome"
+  mv "$tmp/extract/$distName" "$mavenHome"
+  chmod +x "$mavenHome/bin/mvn"
+
+  rm -rf "$tmp"
+  trap - EXIT INT TERM
+fi
+
+exec "$mavenHome/bin/mvn" "$@"

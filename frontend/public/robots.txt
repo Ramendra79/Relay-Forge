@@ -1,0 +1,3 @@
+# RelayForge is an authenticated application; nothing here is meant for search engines.
+User-agent: *
+Disallow: /
